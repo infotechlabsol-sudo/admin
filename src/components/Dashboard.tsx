@@ -28,7 +28,11 @@ export default function Dashboard({ students, payments, onNavigate }: DashboardP
   const stats = useMemo(() => {
     const total = students.length;
     const active = students.filter(s => s.status === "Active").length;
-    
+    const courseCompleted = students.filter(s => s.status === "Completed").length;
+
+    // Certificates issued
+    const certsIssued = students.filter(s => s.certificate_status === "Issued").length;
+
     // Certificates pending: Completed course status but certificate is "Not Issued"
     const certsPending = students.filter(
       s => s.status === "Completed" && s.certificate_status !== "Issued"
@@ -47,7 +51,7 @@ export default function Dashboard({ students, payments, onNavigate }: DashboardP
       .filter(p => p.date && p.date.startsWith(prefix))
       .reduce((sum, p) => sum + p.amount, 0);
 
-    return { total, active, certsPending, remaining, collectedThisMonth };
+    return { total, active, courseCompleted, certsIssued, certsPending, remaining, collectedThisMonth };
   }, [students, payments]);
 
   // Chart 1: Admissions per month (last 6 months)
@@ -115,8 +119,8 @@ export default function Dashboard({ students, payments, onNavigate }: DashboardP
         </div>
       </div>
 
-      {/* KPI Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* KPI Stats Grid - Row 1 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Students */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
           <div className="space-y-1">
@@ -139,18 +143,32 @@ export default function Dashboard({ students, payments, onNavigate }: DashboardP
           </div>
         </div>
 
-        {/* Card 3: Collected This Month */}
+        {/* Card 3: Course Completed */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
           <div className="space-y-1">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Fees Collected (Month)</span>
-            <span className="text-3xl font-extrabold text-emerald-400 block">₹{stats.collectedThisMonth.toLocaleString()}</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Course Completed</span>
+            <span className="text-3xl font-extrabold text-emerald-400 block">{stats.courseCompleted}</span>
           </div>
           <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-lg">
-            <CreditCard className="h-6 w-6" />
+            <UserCheck className="h-6 w-6" />
           </div>
         </div>
 
-        {/* Card 4: Total Remaining Fees */}
+        {/* Card 4: Fees Collected This Month */}
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
+          <div className="space-y-1">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Fees Collected (Month)</span>
+            <span className="text-3xl font-extrabold text-cyan-400 block">₹{stats.collectedThisMonth.toLocaleString()}</span>
+          </div>
+          <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-lg">
+            <CreditCard className="h-6 w-6" />
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Stats Grid - Row 2 */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Card 5: Pending Receivables */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Pending Receivables</span>
@@ -161,7 +179,18 @@ export default function Dashboard({ students, payments, onNavigate }: DashboardP
           </div>
         </div>
 
-        {/* Card 5: Certificates Pending */}
+        {/* Card 6: Certificates Issued */}
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
+          <div className="space-y-1">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Certificates Issued</span>
+            <span className="text-3xl font-extrabold text-violet-400 block">{stats.certsIssued}</span>
+          </div>
+          <div className="p-3 bg-violet-500/10 text-violet-400 rounded-lg">
+            <Award className="h-6 w-6" />
+          </div>
+        </div>
+
+        {/* Card 7: Certificates Pending */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center justify-between shadow-sm">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Certificates Pending</span>

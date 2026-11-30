@@ -36,6 +36,7 @@ export default function StudentDetail({ studentId, courses = [], batches = [], o
   const [updatingCertificate, setUpdatingCertificate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailWarning, setEmailWarning] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Edit Mode States
   const [isEditMode, setIsEditMode] = useState(false);
@@ -344,12 +345,14 @@ export default function StudentDetail({ studentId, courses = [], batches = [], o
 
     setError(null);
     setEmailWarning(null);
+    setSuccessMessage(null);
     setUpdatingCertificate(true);
 
     try {
       const studentRef = doc(db, "students", student.id);
-      
-      const payload: { certificate_status: CertificateStatus; certificate_issue_date?: string } = {
+      const todayStr = new Date().toISOString().substring(0, 10);
+
+      const payload: any = {
         certificate_status: certStatus
       };
 
@@ -360,11 +363,37 @@ export default function StudentDetail({ studentId, courses = [], batches = [], o
           return;
         }
         payload.certificate_issue_date = certIssueDate;
+
+        // Auto-upgrade status to "Completed" if student is still "Active" or "On Hold"
+        if (student.status === "Active" || student.status === "On Hold") {
+          const previousStatus = student.status;
+          const note = `Status auto-upgraded to Completed on ${todayStr} when certificate was issued.`;
+          const currentHistory = [...(student.status_history || [])];
+          currentHistory.push({
+            previous_status: previousStatus,
+            new_status: "Completed",
+            changed_date: todayStr,
+            note
+          });
+          payload.status = "Completed";
+          payload.status_history = currentHistory;
+        }
       } else {
         payload.certificate_issue_date = "";
       }
 
       await updateDoc(studentRef, payload);
+
+      // Show success toast
+      const autoMsg = (certStatus === "Issued" && (student.status === "Active" || student.status === "On Hold"))
+        ? " Student status auto-updated to Completed."
+        : "";
+      setSuccessMessage(
+        certStatus === "Issued"
+          ? `✓ Certificate marked as Issued on ${certIssueDate}.${autoMsg}`
+          : "✓ Certificate status reset to Not Issued."
+      );
+      setTimeout(() => setSuccessMessage(null), 5000);
 
       // If newly marked as Issued, trigger EmailJS certificate issued alert
       if (certStatus === "Issued") {
@@ -504,9 +533,15 @@ export default function StudentDetail({ studentId, courses = [], batches = [], o
         </div>
       </div>
 
-      {/* Warning Panels */}
-      {(error || emailWarning) && (
+      {/* Warning & Success Panels */}
+      {(error || emailWarning || successMessage) && (
         <div className="space-y-2 animate-fadeIn">
+          {successMessage && (
+            <div className="flex items-start gap-3 bg-emerald-950/40 border border-emerald-800/50 text-emerald-200 text-sm p-4 rounded-lg">
+              <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+              <p>{successMessage}</p>
+            </div>
+          )}
           {error && (
             <div className="flex items-start gap-3 bg-red-950/40 border border-red-850 text-red-200 text-sm p-4 rounded-lg">
               <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
